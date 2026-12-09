@@ -176,10 +176,10 @@ impl rustsat::solvers::Solve for IpasirSolver<'_, '_> {
         if let InternalSolverState::Sat = self.state {
             return Ok(SolverResult::Sat);
         }
-        if let InternalSolverState::Unsat(core) = &self.state {
-            if core.is_empty() {
-                return Ok(SolverResult::Unsat);
-            }
+        if let InternalSolverState::Unsat(core) = &self.state
+            && core.is_empty()
+        {
+            return Ok(SolverResult::Unsat);
         }
         let start = rustsat::utils::Timer::now();
         // Solve with IPASIR backend

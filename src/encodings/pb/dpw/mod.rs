@@ -745,10 +745,10 @@ where
                     lit,
                     semantics: Some(semantics),
                 } = litdat
+                    && semantics.has_if()
+                    && idx + 1 >= old_right_max
                 {
-                    if semantics.has_if() && idx + 1 >= old_right_max {
-                        return Some((lit, idx + 1));
-                    }
+                    return Some((lit, idx + 1));
                 }
                 None
             })

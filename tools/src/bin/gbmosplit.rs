@@ -480,11 +480,11 @@ fn check_split_thorough_gbmo(
                 // lower difference between new comb and next lower known comb
                 return false;
             }
-            if let Some(next_higher) = all_weight_combs.range(new_comb + 1..right_sum + 1).next() {
-                if next_higher - new_comb <= left_sum {
-                    // lower difference between new comb and next higher known comb
-                    return false;
-                }
+            if let Some(next_higher) = all_weight_combs.range(new_comb + 1..right_sum + 1).next()
+                && next_higher - new_comb <= left_sum
+            {
+                // lower difference between new comb and next higher known comb
+                return false;
             }
             if all_weight_combs.len() > cli.max_combs {
                 cli.warning(&format!(
@@ -498,17 +498,17 @@ fn check_split_thorough_gbmo(
             // weight combination already in set
             continue;
         }
-        if let Some(next_lower) = all_weight_combs.range(0..w).last() {
-            if w - *next_lower <= left_sum {
-                // lower difference between w and next lower known comb
-                return false;
-            }
+        if let Some(next_lower) = all_weight_combs.range(0..w).last()
+            && w - *next_lower <= left_sum
+        {
+            // lower difference between w and next lower known comb
+            return false;
         }
-        if let Some(next_higher) = all_weight_combs.range(w + 1..right_sum).next() {
-            if next_higher - w <= left_sum {
-                // lower difference between w and next higher known comb
-                return false;
-            }
+        if let Some(next_higher) = all_weight_combs.range(w + 1..right_sum).next()
+            && next_higher - w <= left_sum
+        {
+            // lower difference between w and next higher known comb
+            return false;
         }
         if all_weight_combs.len() > cli.max_combs {
             cli.warning(&format!(

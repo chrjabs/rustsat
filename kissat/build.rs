@@ -191,15 +191,14 @@ fn build(version: Version) -> std::path::PathBuf {
         .unwrap()
         .filter_map(|res| {
             if let Ok(p) = res {
-                if let Some(name) = p.file_name() {
-                    if name == "main.c"
+                if let Some(name) = p.file_name()
+                    && (name == "main.c"
                         || name == "application.c"
                         || name == "handle.c"
                         || name == "parse.c"
-                        || name == "witness.c"
-                    {
-                        return None; // Filter out application files
-                    }
+                        || name == "witness.c")
+                {
+                    return None; // Filter out application files
                 }
                 Some(p)
             } else {

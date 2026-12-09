@@ -185,10 +185,9 @@ impl Db {
                     lit,
                     semantics: Some(semantics),
                 } = lit_data
+                    && semantics.has_if()
                 {
-                    if semantics.has_if() {
-                        return Ok(Some(lit));
-                    }
+                    return Ok(Some(lit));
                 }
 
                 debug_assert!(node.lit_data(val).is_some());
@@ -214,44 +213,40 @@ impl Db {
                         let rval = val - lcon.map(lval);
                         debug_assert!(rval > 0);
                         let rval_rev = rcon.rev_map(rval);
-                        if rcon.is_possible(rval) && rval_rev <= rmax {
-                            if let Some(rlit) =
+                        if rcon.is_possible(rval)
+                            && rval_rev <= rmax
+                            && let Some(rlit) =
                                 self.define_weighted(rcon.id, rval_rev, collector, var_manager)?
-                            {
-                                debug_assert!(
-                                    lcon.len_limit.is_none() || lcon.offset() + 1 == lval
-                                );
-                                let llit = unreachable_none!(self.define_weighted(
-                                    lcon.id,
-                                    lval,
-                                    collector,
-                                    var_manager
-                                )?);
-                                collector.add_clause(crate::encodings::atomics::cube_impl_lit(
-                                    &[llit, rlit],
-                                    olit,
-                                ))?;
-                            }
+                        {
+                            debug_assert!(lcon.len_limit.is_none() || lcon.offset() + 1 == lval);
+                            let llit = unreachable_none!(self.define_weighted(
+                                lcon.id,
+                                lval,
+                                collector,
+                                var_manager
+                            )?);
+                            collector.add_clause(crate::encodings::atomics::cube_impl_lit(
+                                &[llit, rlit],
+                                olit,
+                            ))?;
                         }
                     }
                 }
 
                 // Propagate value
-                if lcon.is_possible(val) && lcon.rev_map(val) <= self[lcon.id].max_val() {
-                    if let Some(llit) =
+                if lcon.is_possible(val)
+                    && lcon.rev_map(val) <= self[lcon.id].max_val()
+                    && let Some(llit) =
                         self.define_weighted(lcon.id, lcon.rev_map(val), collector, var_manager)?
-                    {
-                        collector
-                            .add_clause(crate::encodings::atomics::lit_impl_lit(llit, olit))?;
-                    }
+                {
+                    collector.add_clause(crate::encodings::atomics::lit_impl_lit(llit, olit))?;
                 }
-                if rcon.is_possible(val) && rcon.rev_map(val) <= self[rcon.id].max_val() {
-                    if let Some(rlit) =
+                if rcon.is_possible(val)
+                    && rcon.rev_map(val) <= self[rcon.id].max_val()
+                    && let Some(rlit) =
                         self.define_weighted(rcon.id, rcon.rev_map(val), collector, var_manager)?
-                    {
-                        collector
-                            .add_clause(crate::encodings::atomics::lit_impl_lit(rlit, olit))?;
-                    }
+                {
+                    collector.add_clause(crate::encodings::atomics::lit_impl_lit(rlit, olit))?;
                 }
 
                 // Mark "if" semantics as encoded

@@ -117,10 +117,10 @@ impl rustsat::solvers::Solve for Minisat {
         if let crate::InternalSolverState::Sat = self.state {
             return Ok(SolverResult::Sat);
         }
-        if let crate::InternalSolverState::Unsat(under_assumps) = &self.state {
-            if !under_assumps {
-                return Ok(SolverResult::Unsat);
-            }
+        if let crate::InternalSolverState::Unsat(under_assumps) = &self.state
+            && !under_assumps
+        {
+            return Ok(SolverResult::Unsat);
         }
         let start = rustsat::utils::Timer::now();
         // Solve with minisat backend

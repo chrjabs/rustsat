@@ -168,10 +168,10 @@ impl<Cb: batsat::Callbacks> rustsat::solvers::Solve for Solver<Cb> {
         if let InternalSolverState::Sat = self.state {
             return Ok(SolverResult::Sat);
         }
-        if let InternalSolverState::Unsat(under_assumps) = &self.state {
-            if !under_assumps {
-                return Ok(SolverResult::Unsat);
-            }
+        if let InternalSolverState::Unsat(under_assumps) = &self.state
+            && !under_assumps
+        {
+            return Ok(SolverResult::Unsat);
         }
         Ok(self.solve_track_stats(&[]))
     }

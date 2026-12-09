@@ -53,10 +53,10 @@ impl super::Db {
         debug_assert!(offset <= self[id].max_val());
 
         // If the limit is trivial, remove it
-        if let Some(limit) = len_limit {
-            if limit.get() + offset >= self[id].max_val() {
-                len_limit = None;
-            }
+        if let Some(limit) = len_limit
+            && limit.get() + offset >= self[id].max_val()
+        {
+            len_limit = None;
         }
 
         if value <= offset {
@@ -475,14 +475,13 @@ impl super::Db {
                         lit,
                         semantics: Some(semantics),
                     } = lit_data
+                        && semantics.has_if()
                     {
-                        if semantics.has_if() {
-                            if leaves_needed && !leaves_init {
-                                self.populate_weighted_leaves(NodeCon::full(id), leaves);
-                                leaves_init = true;
-                            }
-                            return Ok(Some((lit, leaves_init)));
+                        if leaves_needed && !leaves_init {
+                            self.populate_weighted_leaves(NodeCon::full(id), leaves);
+                            leaves_init = true;
                         }
+                        return Ok(Some((lit, leaves_init)));
                     }
                 } else {
                     return Ok(None);
@@ -545,204 +544,205 @@ impl super::Db {
                         let rval = val - lcon.map(lval);
                         debug_assert!(rval > 0);
                         let rval_rev = rcon.rev_map(rval);
-                        if rcon.is_possible(rval) && rval_rev <= rmax {
-                            if let Some(rlit) = self.define_weighted_treat_pseudo_leaves(
+                        if rcon.is_possible(rval)
+                            && rval_rev <= rmax
+                            && let Some(rlit) = self.define_weighted_treat_pseudo_leaves(
                                 rcon,
                                 rval_rev,
                                 collector,
                                 var_manager,
                                 proof,
                                 (right_leaves, right_leaves_populated),
-                            )? {
-                                right_leaves_populated = true;
-                                debug_assert!(
-                                    lcon.len_limit.is_none() || lcon.offset() + 1 == lval
-                                );
-                                let llit = crate::utils::unreachable_none!(
-                                    self.define_weighted_treat_pseudo_leaves(
-                                        lcon,
-                                        lval,
-                                        collector,
-                                        var_manager,
-                                        proof,
-                                        (left_leaves, left_leaves_populated)
-                                    )?
-                                );
-                                left_leaves_populated = true;
-                                let left_def = self.define_semantics(
-                                    lcon.id,
-                                    lcon.offset(),
-                                    lcon.len_limit,
+                            )?
+                        {
+                            right_leaves_populated = true;
+                            debug_assert!(lcon.len_limit.is_none() || lcon.offset() + 1 == lval);
+                            let llit = crate::utils::unreachable_none!(
+                                self.define_weighted_treat_pseudo_leaves(
+                                    lcon,
                                     lval,
-                                    SemDefType::OnlyIf,
-                                    left_leaves.iter().copied(),
+                                    collector,
+                                    var_manager,
                                     proof,
-                                )?;
-                                let right_def = self.define_semantics(
-                                    rcon.id,
-                                    rcon.offset(),
-                                    rcon.len_limit,
-                                    rcon.rev_map_no_limit(rval),
-                                    SemDefType::OnlyIf,
-                                    right_leaves.iter().copied(),
-                                    proof,
-                                )?;
-                                let this_def = self.define_semantics(
-                                    id,
-                                    0,
-                                    None,
-                                    val,
-                                    SemDefType::If,
-                                    left_leaves
-                                        .iter()
-                                        .map(|(l, w)| (*l, *w * lcon.multiplier()))
-                                        .chain(
-                                            right_leaves
-                                                .iter()
-                                                .map(|(l, w)| (*l, *w * rcon.multiplier())),
-                                        ),
-                                    proof,
-                                )?;
-                                let id = proof.operations(
-                                    &(this_def
-                                        + (left_def * lcon.multiplier())
-                                        + (right_def * rcon.multiplier()))
-                                    .saturate(),
-                                )?;
-                                let clause =
-                                    crate::encodings::atomics::cube_impl_lit(&[llit, rlit], olit);
-                                #[cfg(feature = "verbose-proofs")]
-                                proof.equals(&clause, Some(id.into()))?;
-                                collector.add_cert_clause(clause, id)?;
-                            }
+                                    (left_leaves, left_leaves_populated)
+                                )?
+                            );
+                            left_leaves_populated = true;
+                            let left_def = self.define_semantics(
+                                lcon.id,
+                                lcon.offset(),
+                                lcon.len_limit,
+                                lval,
+                                SemDefType::OnlyIf,
+                                left_leaves.iter().copied(),
+                                proof,
+                            )?;
+                            let right_def = self.define_semantics(
+                                rcon.id,
+                                rcon.offset(),
+                                rcon.len_limit,
+                                rcon.rev_map_no_limit(rval),
+                                SemDefType::OnlyIf,
+                                right_leaves.iter().copied(),
+                                proof,
+                            )?;
+                            let this_def = self.define_semantics(
+                                id,
+                                0,
+                                None,
+                                val,
+                                SemDefType::If,
+                                left_leaves
+                                    .iter()
+                                    .map(|(l, w)| (*l, *w * lcon.multiplier()))
+                                    .chain(
+                                        right_leaves
+                                            .iter()
+                                            .map(|(l, w)| (*l, *w * rcon.multiplier())),
+                                    ),
+                                proof,
+                            )?;
+                            let id = proof.operations(
+                                &(this_def
+                                    + (left_def * lcon.multiplier())
+                                    + (right_def * rcon.multiplier()))
+                                .saturate(),
+                            )?;
+                            let clause =
+                                crate::encodings::atomics::cube_impl_lit(&[llit, rlit], olit);
+                            #[cfg(feature = "verbose-proofs")]
+                            proof.equals(&clause, Some(id.into()))?;
+                            collector.add_cert_clause(clause, id)?;
                         }
                     }
                 }
 
                 // Propagate value
-                if lcon.is_possible(val) && lcon.rev_map(val) <= self[lcon.id].max_val() {
-                    if let Some(llit) = self.define_weighted_treat_pseudo_leaves(
+                if lcon.is_possible(val)
+                    && lcon.rev_map(val) <= self[lcon.id].max_val()
+                    && let Some(llit) = self.define_weighted_treat_pseudo_leaves(
                         lcon,
                         lcon.rev_map(val),
                         collector,
                         var_manager,
                         proof,
                         (left_leaves, left_leaves_populated),
-                    )? {
-                        left_leaves_populated = true;
-                        if !right_leaves_populated {
-                            // We have not recursed down the right branch yet and therefore need to
-                            // manually populate the right half of the leaf vector
-                            self.populate_weighted_leaves(rcon, right_leaves);
-                            right_leaves_populated = true;
-                        }
-                        let left_def = self.define_semantics(
-                            lcon.id,
-                            lcon.offset(),
-                            lcon.len_limit,
-                            lcon.rev_map_no_limit(val),
-                            SemDefType::OnlyIf,
-                            left_leaves.iter().copied(),
-                            proof,
-                        )?;
-                        let right_def = self.define_semantics(
-                            rcon.id,
-                            rcon.offset(),
-                            rcon.len_limit,
-                            0,
-                            SemDefType::OnlyIf,
-                            right_leaves.iter().copied(),
-                            proof,
-                        )?;
-                        let this_def = self.define_semantics(
-                            id,
-                            0,
-                            None,
-                            val,
-                            SemDefType::If,
-                            left_leaves
-                                .iter()
-                                .map(|(l, w)| (*l, *w * lcon.multiplier()))
-                                .chain(
-                                    right_leaves
-                                        .iter()
-                                        .map(|(l, w)| (*l, *w * rcon.multiplier())),
-                                ),
-                            proof,
-                        )?;
-                        let id = proof.operations(
-                            &(this_def
-                                + (left_def * lcon.multiplier())
-                                + (right_def * rcon.multiplier()))
-                            .saturate(),
-                        )?;
-                        let clause = crate::encodings::atomics::lit_impl_lit(llit, olit);
-                        #[cfg(feature = "verbose-proofs")]
-                        proof.equals(&clause, Some(id.into()))?;
-                        collector.add_cert_clause(clause, id)?;
+                    )?
+                {
+                    left_leaves_populated = true;
+                    if !right_leaves_populated {
+                        // We have not recursed down the right branch yet and therefore need to
+                        // manually populate the right half of the leaf vector
+                        self.populate_weighted_leaves(rcon, right_leaves);
+                        right_leaves_populated = true;
                     }
+                    let left_def = self.define_semantics(
+                        lcon.id,
+                        lcon.offset(),
+                        lcon.len_limit,
+                        lcon.rev_map_no_limit(val),
+                        SemDefType::OnlyIf,
+                        left_leaves.iter().copied(),
+                        proof,
+                    )?;
+                    let right_def = self.define_semantics(
+                        rcon.id,
+                        rcon.offset(),
+                        rcon.len_limit,
+                        0,
+                        SemDefType::OnlyIf,
+                        right_leaves.iter().copied(),
+                        proof,
+                    )?;
+                    let this_def = self.define_semantics(
+                        id,
+                        0,
+                        None,
+                        val,
+                        SemDefType::If,
+                        left_leaves
+                            .iter()
+                            .map(|(l, w)| (*l, *w * lcon.multiplier()))
+                            .chain(
+                                right_leaves
+                                    .iter()
+                                    .map(|(l, w)| (*l, *w * rcon.multiplier())),
+                            ),
+                        proof,
+                    )?;
+                    let id = proof.operations(
+                        &(this_def
+                            + (left_def * lcon.multiplier())
+                            + (right_def * rcon.multiplier()))
+                        .saturate(),
+                    )?;
+                    let clause = crate::encodings::atomics::lit_impl_lit(llit, olit);
+                    #[cfg(feature = "verbose-proofs")]
+                    proof.equals(&clause, Some(id.into()))?;
+                    collector.add_cert_clause(clause, id)?;
                 }
-                if rcon.is_possible(val) && rcon.rev_map(val) <= self[rcon.id].max_val() {
-                    if let Some(rlit) = self.define_weighted_treat_pseudo_leaves(
+                if rcon.is_possible(val)
+                    && rcon.rev_map(val) <= self[rcon.id].max_val()
+                    && let Some(rlit) = self.define_weighted_treat_pseudo_leaves(
                         rcon,
                         rcon.rev_map(val),
                         collector,
                         var_manager,
                         proof,
                         (right_leaves, right_leaves_populated),
-                    )? {
-                        right_leaves_populated = true;
-                        if !left_leaves_populated {
-                            // We have not recursed down the left branch yet and therefore need to
-                            // manually populate the left half of the leaf vector
-                            self.populate_weighted_leaves(lcon, left_leaves);
-                            left_leaves_populated = true;
-                        }
-                        let left_def = self.define_semantics(
-                            lcon.id,
-                            lcon.offset(),
-                            lcon.len_limit,
-                            0,
-                            SemDefType::OnlyIf,
-                            left_leaves.iter().copied(),
-                            proof,
-                        )?;
-                        let right_def = self.define_semantics(
-                            rcon.id,
-                            rcon.offset(),
-                            rcon.len_limit,
-                            rcon.rev_map_no_limit(val),
-                            SemDefType::OnlyIf,
-                            right_leaves.iter().copied(),
-                            proof,
-                        )?;
-                        let this_def = self.define_semantics(
-                            id,
-                            0,
-                            None,
-                            val,
-                            SemDefType::If,
-                            left_leaves
-                                .iter()
-                                .map(|(l, w)| (*l, *w * lcon.multiplier()))
-                                .chain(
-                                    right_leaves
-                                        .iter()
-                                        .map(|(l, w)| (*l, *w * rcon.multiplier())),
-                                ),
-                            proof,
-                        )?;
-                        let id = proof.operations(
-                            &(this_def
-                                + (left_def * lcon.multiplier())
-                                + (right_def * rcon.multiplier()))
-                            .saturate(),
-                        )?;
-                        let clause = crate::encodings::atomics::lit_impl_lit(rlit, olit);
-                        #[cfg(feature = "verbose-proofs")]
-                        proof.equals(&clause, Some(id.into()))?;
-                        collector.add_cert_clause(clause, id)?;
+                    )?
+                {
+                    right_leaves_populated = true;
+                    if !left_leaves_populated {
+                        // We have not recursed down the left branch yet and therefore need to
+                        // manually populate the left half of the leaf vector
+                        self.populate_weighted_leaves(lcon, left_leaves);
+                        left_leaves_populated = true;
                     }
+                    let left_def = self.define_semantics(
+                        lcon.id,
+                        lcon.offset(),
+                        lcon.len_limit,
+                        0,
+                        SemDefType::OnlyIf,
+                        left_leaves.iter().copied(),
+                        proof,
+                    )?;
+                    let right_def = self.define_semantics(
+                        rcon.id,
+                        rcon.offset(),
+                        rcon.len_limit,
+                        rcon.rev_map_no_limit(val),
+                        SemDefType::OnlyIf,
+                        right_leaves.iter().copied(),
+                        proof,
+                    )?;
+                    let this_def = self.define_semantics(
+                        id,
+                        0,
+                        None,
+                        val,
+                        SemDefType::If,
+                        left_leaves
+                            .iter()
+                            .map(|(l, w)| (*l, *w * lcon.multiplier()))
+                            .chain(
+                                right_leaves
+                                    .iter()
+                                    .map(|(l, w)| (*l, *w * rcon.multiplier())),
+                            ),
+                        proof,
+                    )?;
+                    let id = proof.operations(
+                        &(this_def
+                            + (left_def * lcon.multiplier())
+                            + (right_def * rcon.multiplier()))
+                        .saturate(),
+                    )?;
+                    let clause = crate::encodings::atomics::lit_impl_lit(rlit, olit);
+                    #[cfg(feature = "verbose-proofs")]
+                    proof.equals(&clause, Some(id.into()))?;
+                    collector.add_cert_clause(clause, id)?;
                 }
 
                 // Only now finally multiply the leaf weights since they won't be used at lower

@@ -322,10 +322,10 @@ fn build(repo: &str, branch: &str, version: Version) {
         .unwrap()
         .filter_map(|res| {
             if let Ok(p) = res {
-                if let Some(name) = p.file_name() {
-                    if name == "cadical.cpp" || name == "mobical.cpp" || name == "ipasir.cpp" {
-                        return None; // Filter out application files and IPASIR interface
-                    }
+                if let Some(name) = p.file_name()
+                    && (name == "cadical.cpp" || name == "mobical.cpp" || name == "ipasir.cpp")
+                {
+                    return None; // Filter out application files and IPASIR interface
                 }
                 Some(p)
             } else {

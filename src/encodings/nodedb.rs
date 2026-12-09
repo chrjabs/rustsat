@@ -331,10 +331,10 @@ impl NodeCon {
     #[inline]
     #[must_use]
     pub fn rev_map_round_up(&self, mut val: usize) -> usize {
-        if let Some(limit) = self.len_limit {
-            if (val - 1) / self.multiplier() >= limit.into() {
-                return (Into::<usize>::into(limit) + 1) * self.divisor() + self.offset();
-            }
+        if let Some(limit) = self.len_limit
+            && (val - 1) / self.multiplier() >= limit.into()
+        {
+            return (Into::<usize>::into(limit) + 1) * self.divisor() + self.offset();
         }
         if !val.is_multiple_of(self.multiplier()) {
             val += self.multiplier();
