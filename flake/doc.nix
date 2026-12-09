@@ -21,7 +21,7 @@
           // {
             cargoArtifacts = self'.packages.cargoDevArtifacts;
             cargoDocExtraArgs = "--no-deps -Zunstable-options -Zrustdoc-scrape-examples --features=_docs";
-            env.RUSTDOCFLAGS = "--deny warnings";
+            env.RUSTDOCFLAGS = "--deny warnings --cfg docsrs";
           }
         );
 

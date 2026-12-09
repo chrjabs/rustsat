@@ -108,6 +108,7 @@
 //! sure to pin a precise version of RustSAT.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![cfg_attr(docsrs, feature(doc_notable_trait))]
 #![cfg_attr(feature = "_bench", feature(test))]
 #![warn(clippy::pedantic)]
 #![warn(missing_docs)]
