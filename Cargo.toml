@@ -21,7 +21,7 @@ resolver = "2"
 version = "0.7.5"
 license = "MIT"
 edition = "2024"
-rust-version = "1.87.0" # update the crate documentation if you change this
+rust-version = "1.88.0" # update the crate documentation if you change this
 
 [workspace.dependencies]
 # keep-sorted start block=yes
@@ -33,7 +33,6 @@ bindgen = { version = ">=0.71,<=0.72", default-features = false, features = [
 bzip2 = ">=0.4,<=0.6"
 cc = { version = "1.0.83", features = ["parallel"] }
 chacha20 = "0.10"
-chrono = "0.4"
 clap = { version = "4.3", features = ["derive", "cargo"] }
 cmake = "0.1.44"
 concolor-clap = "0.1"
@@ -60,6 +59,7 @@ signal-hook = ">=0.3,<=0.4"
 tempfile = "3.1"
 termcolor = "1.1.1"
 thiserror = "2"
+time = "0.3"
 visibility = "0.1"
 web-time = "1"
 winnow = { version = "1", default-features = false, features = [

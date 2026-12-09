@@ -157,7 +157,7 @@ fn get_kissat_src(version: Version) -> std::path::PathBuf {
 /// Generates Rust FFI bindings
 fn generate_bindings(kissat_src_dir: &std::path::Path, out_dir: &str) {
     let bindings = bindgen::Builder::default()
-        .rust_target("1.87.0".parse().unwrap()) // Set MSRV
+        .rust_target("1.88.0".parse().unwrap()) // Set MSRV
         .header(
             kissat_src_dir
                 .join("src")
@@ -242,7 +242,7 @@ fn build(version: Version) -> std::path::PathBuf {
         c_escape(&compiler_desc),
         c_escape(&compiler_flags),
         c_escape(version.reference()),
-        c_escape(&chrono::Utc::now().to_string()),
+        c_escape(&time::OffsetDateTime::now_utc().to_string()),
         c_escape(kissat_dir_str)
     )
         .expect("Failed to write kissat build.h");
