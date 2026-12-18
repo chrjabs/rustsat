@@ -38,3 +38,7 @@ git_release_latest = true
 [[package]]
 name = "rustsat-tools"
 semver_check = false   # versions follow main crate
+
+[[package]]
+name = "rustsat-cadical"
+publish_features = ["pigeons", "tracing"]
